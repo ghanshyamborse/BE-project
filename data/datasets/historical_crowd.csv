@@ -1,0 +1,2 @@
+# Empty historical crowd dataset - will be populated by generate_synthetic_data.py
+timestamp,location_id,person_count,crowd_density,growth_rate,hour_of_day,is_weekend,event_active,crowd_level

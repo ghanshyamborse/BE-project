@@ -1,0 +1,2 @@
+# Empty historical traffic dataset - will be populated by generate_synthetic_data.py
+timestamp,location_id,vehicle_count,vehicle_density,hour_of_day,day_of_week,temperature,precipitation,congestion_level

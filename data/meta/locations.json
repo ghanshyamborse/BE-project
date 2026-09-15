@@ -1,0 +1,38 @@
+[
+    {
+        "name": "Dwarka Circle",
+        "type": "traffic_junction",
+        "address": "Mumbai-Agra Highway Intersection, Nashik",
+        "city": "Nashik",
+        "latitude": 19.9912,
+        "longitude": 73.7935,
+        "description": "Major traffic bottleneck connecting highway and city center."
+    },
+    {
+        "name": "College Road",
+        "type": "traffic_junction",
+        "address": "College Road, Nashik",
+        "city": "Nashik",
+        "latitude": 20.0076,
+        "longitude": 73.7601,
+        "description": "High traffic volume during college and office hours."
+    },
+    {
+        "name": "Goda Ghat",
+        "type": "religious",
+        "address": "Panchavati, Nashik",
+        "city": "Nashik",
+        "latitude": 20.0063,
+        "longitude": 73.7910,
+        "description": "Major religious gathering spot, prone to heavy crowds."
+    },
+    {
+        "name": "CBS Bus Stand",
+        "type": "transport_hub",
+        "address": "Central Bus Stand, Nashik",
+        "city": "Nashik",
+        "latitude": 19.9961,
+        "longitude": 73.7842,
+        "description": "High continuous crowd density, major transit point."
+    }
+]

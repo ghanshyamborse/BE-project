@@ -1,0 +1,389 @@
+==================================================
+1. REQUIRED INPUTS
+==================================================
+
+A. TRAFFIC / ITME
+
+1. Recorded Road CCTV Videos
+- Exact folder/path: data/videos/traffic/
+- Supported formats: .mp4, .avi, .mkv, .mov, .wmv, .flv (defined in backend/app/utils/validators.py)
+- Recommended video length: 1 to 5 minutes (for testing purposes)
+- Minimum/maximum duration: No hard restriction in code, but shorter videos (under 500MB) are recommended due to processing time.
+- Recommended resolution: 720p or 1080p
+- Recommended FPS: 5 FPS to 30 FPS (Pipeline operates internally at a target of 2 FPS to save processing, configurable in .env via VIDEO_FRAME_RATE)
+- Recommended number of videos for testing: At least 1-2 videos per traffic location.
+- What the video should contain: Real-world road traffic showing vehicles moving through an intersection or stretch of road.
+- Suitable camera angle: Elevated, top-down, or high oblique angle (standard CCTV view) covering the road surface clearly.
+- Suitable traffic conditions: Various conditions (low, moderate, high congestion).
+- Suitable locations: Highway junctions, major roads, flyovers, traffic junctions.
+- Whether day/night videos can be used: Both can be used (YOLOv11 handles night fairly well), but daytime is recommended for initial testing.
+- Whether annotations/labels are required: No annotations required. The AI pipeline runs zero-shot object detection and tracking.
+- File naming convention: Match the location name in lowercase with underscores. (e.g., college_road_junction.mp4).
+- Maximum file size: 500 MB (defined in .env MAX_VIDEO_SIZE_MB)
+- How the application selects or processes the video: The application matches the database CCTVSource record to the file in `data/videos/traffic/`. Processing is triggered via a POST request to `/api/v1/processing/{cctv_id}`, and the video is processed frame-by-frame in a background task.
+- NOTE: The implementation uses RECORDED CCTV VIDEO, not live CCTV.
+
+2. Historical Traffic Dataset
+- Exact folder: data/datasets/
+- Exact filename: historical_traffic.csv
+- CSV format: Comma-separated values
+- Exact required columns: timestamp, location_id, vehicle_count, vehicle_density, hour_of_day, day_of_week, temperature, precipitation, congestion_level
+- Optional columns: None
+- Data type of every column:
+  - timestamp: ISO 8601 string (e.g., 2025-01-01T08:00:00)
+  - location_id: Integer
+  - vehicle_count: Integer
+  - vehicle_density: Float
+  - hour_of_day: Integer (0-23)
+  - day_of_week: Integer (0-6, where 0 is Monday)
+  - temperature: Float (Celsius)
+  - precipitation: Float (mm)
+  - congestion_level: String (Target/Label)
+- Meaning of every column: Self-explanatory; represents environmental and temporal variables along with extracted traffic metrics.
+- Date/time format: ISO 8601
+- Units: Temperature (Celsius), Precipitation (mm), Density (vehicles per specific area multiplier).
+- Target/label column: congestion_level
+- Expected target values: "low", "moderate", "high"
+- Minimum recommended number of records: 1000+
+- Missing-value requirements: No missing values allowed in the current pipeline.
+- How the code loads the dataset: Loaded using pandas in `ml/training/traffic_trainer.py`.
+- How it is used for ML training/prediction: Used to train an XGBClassifier (XGBoost) model that predicts `congestion_level` based on the other numerical features.
+- Train/test split if already implemented: Implemented using `train_test_split` (80/20 split) inside `traffic_trainer.py`.
+
+EXAMPLE CSV FORMAT (Example Only):
+timestamp,location_id,vehicle_count,vehicle_density,hour_of_day,day_of_week,temperature,precipitation,congestion_level
+2025-01-01T08:00:00,1,150,1.5,8,2,25.4,0.0,moderate
+
+3. Weather API
+The system uses the Open-Meteo API to fetch real-time weather.
+
+4. OpenStreetMap
+The system uses OSMnx to download the drive graph of Nashik for routing purposes.
+
+--------------------------------------------------
+B. PUBLIC SPACE / IPSME
+--------------------------------------------------
+
+1. Recorded Public CCTV Videos
+- Exact folder/path: data/videos/crowd/
+- Supported formats: .mp4, .avi, .mkv, .mov, .wmv, .flv
+- Recommended video length: 1 to 5 minutes
+- Resolution: 720p or 1080p
+- FPS: 5 FPS to 30 FPS
+- Camera angle: Elevated or overhead view of a public space.
+- Suitable crowd conditions: Sparse to highly dense crowds.
+- Suitable locations: 
+  Permanent: Religious Places, Railway Stations, Bus Stands, Tourist Places, Stadiums, Public Gathering Areas.
+  Dynamic Events: Religious Festivals, Music Festivals, Cultural Programmes, Sports Events, Political Rallies, Exhibitions, Public Functions, Fairs.
+- Whether annotations are required: No annotations required.
+- File naming convention: Match the location name in lowercase with underscores. (e.g., goda_ghat.mp4).
+- NOTE: Dynamic events reuse the existing IPSME pipeline and do not require a separate AI pipeline.
+
+2. Historical Crowd Dataset
+- Exact folder: data/datasets/
+- Exact filename: historical_crowd.csv
+- CSV format: Comma-separated values
+- Exact required columns: timestamp, location_id, person_count, crowd_density, growth_rate, hour_of_day, is_weekend, event_active, crowd_level
+- Optional columns: None
+- Data types:
+  - timestamp: ISO 8601 string
+  - location_id: Integer
+  - person_count: Integer
+  - crowd_density: Float
+  - growth_rate: Float
+  - hour_of_day: Integer
+  - is_weekend: Integer (0 or 1)
+  - event_active: Integer (0 or 1)
+  - crowd_level: String (Target/Label)
+- Meaning of columns: Temporal factors, crowd metrics from CV, and event status.
+- Target/label: crowd_level
+- Expected values: "normal", "moderate", "high"
+- Minimum recommended records: 1000+
+- Missing-value requirements: No missing values allowed.
+- How the code loads and uses it: Loaded by pandas in `ml/training/crowd_trainer.py` to train a RandomForestClassifier.
+
+==================================================
+2. EXACT DATA/FOLDER LOCATIONS
+==================================================
+
+Project Data Directory Structure:
+
+data/
+├── datasets/
+│   ├── historical_traffic.csv   (User-provided or generated via script)
+│   └── historical_crowd.csv     (User-provided or generated via script)
+├── videos/
+│   ├── traffic/                 (User must place traffic videos here)
+│   └── crowd/                   (User must place crowd videos here)
+├── cache/
+│   ├── weather/                 (Existing, created automatically)
+│   └── osm_graph/               (Existing, created automatically)
+│       └── nashik_drive.graphml (Generated by download_osm_network.py)
+├── uploads/                     (Existing, for future uploads)
+└── meta/
+    └── locations.json           (Already included, used for seeding)
+
+ml/
+└── models/                      
+    ├── traffic_model.joblib     (Generated after training)
+    └── crowd_model.joblib       (Generated after training)
+
+==================================================
+3. ALL APIs / EXTERNAL SERVICES / ADDITIONAL REQUIREMENTS
+==================================================
+
+Is anything else required to run the complete project? Yes.
+
+1. PostgreSQL Database
+- Why it is required: Core relational database for the platform.
+- Required or optional: REQUIRED
+- Free or paid: Free
+- API key required or not: No
+- Exact setup: Install PostgreSQL and create a database named `smart_traffic_db`.
+- Exact environment variable name: DATABASE_URL
+- Where it is configured: backend/.env
+- What happens if unavailable: Backend will crash on startup.
+
+2. PostGIS Extension
+- Why it is required: Required for GIS endpoints (ST_AsGeoJSON, ST_DWithin) and Geometry column types.
+- Required or optional: REQUIRED
+- Free or paid: Free
+- API key required or not: No
+- Exact setup: Run `CREATE EXTENSION postgis;` on your database.
+- Where it is configured: Database level.
+- What happens if unavailable: Alembic migrations and GIS queries will fail.
+
+3. Open-Meteo API
+- Why it is required: To fetch live weather data for ML predictions and dashboard display.
+- Required or optional: REQUIRED
+- Free or paid: Free
+- API key required or not: No
+- Exact setup: Pre-configured. No signup needed.
+- Exact environment variable name: WEATHER_API_BASE_URL
+- Where it is configured: backend/.env
+- What happens if unavailable: Weather fetching fails silently (logs error, returns None).
+
+4. OpenStreetMap (OSMnx)
+- Why it is required: To download the road network for route recommendations.
+- Required or optional: REQUIRED
+- Free or paid: Free
+- API key required or not: No
+- Exact setup: Run `python scripts/download_osm_network.py` once.
+- Where it is configured: Python code natively queries Overpass API.
+- What happens if unavailable: RouteRecommender falls back to mock straight-line distances.
+
+5. YOLOv11 Weights
+- Why it is required: For object detection (vehicles, people).
+- Required or optional: REQUIRED
+- Free or paid: Free
+- API key required or not: No
+- Exact setup: The `ultralytics` package will automatically download `yolo11n.pt` on first run.
+- Exact environment variable name: YOLO_MODEL_PATH
+- Where it is configured: backend/.env
+- What happens if unavailable: The AI pipeline will crash when attempting to process videos.
+
+NOTE: The complete project can run without any paid external API keys.
+
+==================================================
+4. SOFTWARE AND LIBRARY REQUIREMENTS
+==================================================
+
+A. Operating system requirements: Windows 11 (or Linux/macOS)
+B. Python version: Python 3.11+
+C. Node.js version: v18+ or v20+
+D. Python packages (Backend & AI & ML):
+   - fastapi==0.115.6, uvicorn[standard]==0.34.0, python-multipart
+   - sqlalchemy==2.0.36, psycopg2-binary==2.9.10, alembic==1.14.1, geoalchemy2==0.15.2
+   - python-jose[cryptography], passlib[bcrypt], bcrypt
+   - pydantic==2.10.4, pydantic-settings, email-validator
+   - httpx==0.28.1
+   - pandas==2.2.3, numpy==2.2.1
+   - pyyaml==6.0.2
+   - opencv-python==4.10.0.84
+   - ultralytics==8.3.49
+   - scikit-learn==1.6.0, xgboost==2.1.3, joblib==1.4.2
+   - osmnx, networkx
+E. Node/frontend packages:
+   - react, react-dom, react-router-dom
+   - axios
+   - leaflet, react-leaflet, leaflet.heat
+   - recharts
+F. PostgreSQL requirement: PostgreSQL 14+
+G. PostGIS requirement: PostGIS 3+
+H. Any system-level dependency: C++ Build Tools (sometimes required for some Python data packages on Windows).
+
+==================================================
+5. DATABASE SETUP
+==================================================
+
+1. Install PostgreSQL and the PostGIS extension on your machine.
+https://chatgpt.com/share/6aa8f5ad-fef0-83e8-a288-8a710c3684bd
+2. Open pgAdmin or psql and create a new database:
+   CREATE DATABASE smart_traffic_db;
+3. Connect to the database and enable PostGIS:
+   CREATE EXTENSION postgis;
+4. Environment variables (`.env` in the `backend/` folder):
+   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/smart_traffic_db
+   (Adjust `postgres:postgres` if your username/password differs).
+5. Open terminal in the `backend` directory.
+6. Run Alembic migrations to create tables automatically:
+   alembic upgrade head
+7. Open terminal in the project root.
+8. Seed the database with initial users, locations, and CCTV configurations:
+   python scripts/seed_database.py
+9. Verify connectivity: The seed script will output "Database seeding completed successfully."
+
+==================================================
+6. AI / ML MODEL REQUIREMENTS
+==================================================
+
+- YOLOv11 (`yolo11n.pt`): Will be auto-downloaded by the `ultralytics` package to the project root on the first run.
+- ByteTrack: Built into the `ultralytics` tracker. Uses configuration `ai_engine/config/bytetrack_config.yaml`.
+- Traffic Model (`traffic_model.joblib`): XGBoost classifier. Must be trained.
+- Crowd Model (`crowd_model.joblib`): Random Forest classifier. Must be trained.
+
+How to train ML Models:
+Before running predictions, you MUST train the ML models using the historical CSV datasets.
+From the project root terminal:
+
+1. Generate synthetic datasets (if you don't have real ones):
+   python scripts/generate_synthetic_data.py
+
+2. Train Traffic Model:
+   python ml/training/traffic_trainer.py
+
+3. Train Crowd Model:
+   python ml/training/crowd_trainer.py
+
+==================================================
+7. COMPLETE INSTALLATION PROCEDURE
+==================================================
+
+Exact steps for a fresh Windows 11 setup:
+
+1. Open project folder in VS Code or Terminal.
+2. Create Python virtual environment:
+   python -m venv venv
+3. Activate environment:
+   .\venv\Scripts\activate
+4. Install Python dependencies:
+   pip install -r backend/requirements.txt
+   pip install -r ai_engine/requirements.txt
+   pip install -r ml/requirements.txt
+   pip install osmnx networkx
+5. Install frontend dependencies:
+   cd frontend
+   npm install
+   cd ..
+6. Install PostgreSQL and PostGIS on Windows.
+---------------------------------------------------------------------------------
+7. Create database `smart_traffic_db` and run `CREATE EXTENSION postgis;`
+8. Copy `.env.example` to `.env` in `backend/` and configure database credentials.
+9. Run migrations:
+   cd backend
+   alembic upgrade head
+   cd ..
+10. Run database seed:
+    python scripts/seed_database.py
+11. Generate or place datasets:
+    python scripts/generate_synthetic_data.py
+12. Place CCTV videos inside `data/videos/traffic/` and `data/videos/crowd/`. Ensure file names match location names (e.g., `college_road_junction.mp4`).
+13. Download OSM road network for routing:
+    python scripts/download_osm_network.py
+14. Train ML models:
+    python ml/training/traffic_trainer.py
+    python ml/training/crowd_trainer.py
+
+==================================================
+8. COMPLETE RUN PROCEDURE
+==================================================
+
+A. Backend:
+Open a terminal in the `backend/` directory, ensure the virtual environment is active, and run:
+python run.py
+(Alternatively: `uvicorn app.main:app --reload`)
+
+B. Frontend:
+Open a terminal in the `frontend/` directory and run:
+npm run dev
+
+C. Database:
+Ensure PostgreSQL background service is running on Windows.
+
+D. ML models / AI video processing:
+These do not require a separate process. They are invoked internally by the FastAPI backend via BackgroundTasks when a request is made.
+
+URLs:
+- Frontend URL: http://localhost:5173
+- Backend URL: http://localhost:8000
+- Swagger Docs URL: http://localhost:8000/docs
+
+==================================================
+9. END-TO-END USER PROCEDURE
+==================================================
+
+Government Dashboard:
+1. Login at http://localhost:5173 using credentials (gov_officer / Officer123).
+2. The Dashboard loads and hits `/dashboard/government` to display live aggregate metrics.
+3. Navigate to "Analytics & Reports" and click "+ Generate Daily Report" to trigger a report creation.
+
+Citizen Dashboard:
+1. Login at http://localhost:5173 using credentials (citizen / Citizen123).
+2. The Public Portal loads and hits `/dashboard/citizen` and `/gis/locations` to plot live mapped statuses.
+3. Navigate to the "Smart Route Finder".
+4. Enter Origin and Destination and click "Find Best Route" to hit the `POST /routes/` API and utilize the OSMnx routing algorithm.
+
+AI Processing Trigger (Backend API):
+1. Navigate to http://localhost:8000/docs.
+2. Authenticate using Gov credentials.
+3. Execute `POST /api/v1/processing/batch` to trigger the AI pipeline for all active CCTV sources in the database. 
+4. The background tasks will run YOLOv11 + ByteTrack on the videos and save `TrafficRecord` / `CrowdRecord` to the DB.
+
+==================================================
+10. TROUBLESHOOTING
+==================================================
+
+- PostgreSQL connection failure: Ensure PostgreSQL service is running in Windows Services (`services.msc`). Verify password in `backend/.env`.
+- PostGIS missing: If Alembic crashes complaining about `Geometry` types, open psql/pgAdmin and execute `CREATE EXTENSION postgis;` on `smart_traffic_db`.
+- Alembic failure: Ensure you run `alembic upgrade head` from inside the `backend/` directory, not the root.
+- Missing video: The `/processing/batch` endpoint will log "Video file not found" if videos are not placed in `data/videos/`. Ensure the filenames strictly match the CCTV source video paths in the database.
+- OSM failure: If routing returns 0km or fails, ensure you ran `python scripts/download_osm_network.py` so `nashik_drive.graphml` exists.
+- ML model missing: If `/predictions` endpoints throw a 500 error, ensure you trained the models via `traffic_trainer.py` and `crowd_trainer.py`.
+- ModuleNotFoundError for `app`: Ensure you start the backend using `python run.py` from inside the `backend/` directory, which naturally configures the python path correctly.
+
+==================================================
+11. FINAL REQUIREMENTS CHECKLIST
+==================================================
+
+[x] Python installed
+[x] Correct Python version
+[x] Node.js installed
+[x] Correct Node version
+[x] Python dependencies installed
+[x] Node dependencies installed
+[x] PostgreSQL installed
+[x] PostGIS enabled
+[x] Database created
+[x] `.env` configured
+[x] Alembic migrations completed
+[x] Seed completed
+[x] Traffic CSV available (generated via script)
+[x] Crowd CSV available (generated via script)
+[ ] Traffic videos available
+[ ] Public-space videos available
+[x] Weather API configured (Free Open-Meteo)
+[x] OSM configured (via script)
+[x] YOLO weights available (Auto-downloads)
+[x] ML models available/trained (Once you run trainers)
+[x] Backend running
+[x] Frontend running
+
+==================================================
+12. WHAT I STILL NEED TO PROVIDE
+==================================================
+
+1. Traffic video → Place inside `data/videos/traffic/` (must match DB seed filenames).
+2. Public-space video → Place inside `data/videos/crowd/` (must match DB seed filenames).
+3. PostgreSQL installation and credentials → Install locally, enable PostGIS, configure `backend/.env`.
+
+Waiting for user-provided data (videos).

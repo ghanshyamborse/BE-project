@@ -1,0 +1,159 @@
+# Nashik City Configuration
+# Coordinates and key locations for the Smart Traffic and Public Space Management Platform
+
+city:
+  name: "Nashik"
+  state: "Maharashtra"
+  country: "India"
+  centre:
+    latitude: 20.0063
+    longitude: 73.7910
+  bounding_box:
+    north: 20.0700
+    south: 19.9400
+    east: 73.8700
+    west: 73.7200
+
+# Permanent monitoring locations
+locations:
+  # Traffic Junctions
+  traffic_junctions:
+    - name: "CBS (Central Bus Stand) Chowk"
+      latitude: 19.9975
+      longitude: 73.7898
+      type: "traffic_junction"
+
+    - name: "Dwarka Circle"
+      latitude: 20.0018
+      longitude: 73.7870
+      type: "traffic_junction"
+
+    - name: "Nashik Road Station Junction"
+      latitude: 19.9687
+      longitude: 73.7907
+      type: "traffic_junction"
+
+    - name: "College Road Junction"
+      latitude: 20.0044
+      longitude: 73.7832
+      type: "traffic_junction"
+
+    - name: "Gangapur Naka"
+      latitude: 20.0201
+      longitude: 73.7696
+      type: "traffic_junction"
+
+  # Major Roads
+  major_roads:
+    - name: "Mumbai-Agra Highway (NH-3)"
+      latitude: 19.9800
+      longitude: 73.7950
+      type: "highway"
+
+    - name: "Nashik-Pune Road"
+      latitude: 19.9600
+      longitude: 73.8000
+      type: "highway"
+
+    - name: "Trimbakeshwar Road"
+      latitude: 20.0300
+      longitude: 73.7500
+      type: "major_road"
+
+  # Flyovers
+  flyovers:
+    - name: "Dwarka Flyover"
+      latitude: 20.0020
+      longitude: 73.7865
+      type: "flyover"
+
+    - name: "Mumbai Naka Flyover"
+      latitude: 19.9900
+      longitude: 73.7950
+      type: "flyover"
+
+  # Religious Places
+  religious_places:
+    - name: "Trimbakeshwar Temple"
+      latitude: 19.9324
+      longitude: 73.5311
+      type: "religious"
+
+    - name: "Kalaram Temple"
+      latitude: 20.0012
+      longitude: 73.7849
+      type: "religious"
+
+    - name: "Ramkund"
+      latitude: 20.0058
+      longitude: 73.7890
+      type: "religious"
+
+    - name: "Sita Gufaa"
+      latitude: 20.0140
+      longitude: 73.7830
+      type: "religious"
+
+  # Railway Stations
+  railway_stations:
+    - name: "Nashik Road Railway Station"
+      latitude: 19.9685
+      longitude: 73.7920
+      type: "railway_station"
+
+    - name: "Nashik City Railway Station"
+      latitude: 20.0000
+      longitude: 73.7800
+      type: "railway_station"
+
+  # Bus Stands
+  bus_stands:
+    - name: "CBS (Central Bus Stand)"
+      latitude: 19.9970
+      longitude: 73.7900
+      type: "bus_stand"
+
+    - name: "Mahamarg Bus Stand"
+      latitude: 19.9695
+      longitude: 73.7915
+      type: "bus_stand"
+
+  # Tourist Places
+  tourist_places:
+    - name: "Sula Vineyards"
+      latitude: 20.0125
+      longitude: 73.6988
+      type: "tourist"
+
+    - name: "Pandavleni Caves"
+      latitude: 20.0370
+      longitude: 73.7890
+      type: "tourist"
+
+    - name: "Coin Museum"
+      latitude: 19.9950
+      longitude: 73.7960
+      type: "tourist"
+
+  # Stadiums / Gathering Areas
+  stadiums:
+    - name: "Nashik Municipal Corporation Ground"
+      latitude: 20.0000
+      longitude: 73.7850
+      type: "stadium"
+
+    - name: "Mhasrul Maidan"
+      latitude: 20.0100
+      longitude: 73.7750
+      type: "public_ground"
+
+# Event types supported
+event_types:
+  - "religious_festival"
+  - "music_festival"
+  - "cultural_programme"
+  - "sports_event"
+  - "political_rally"
+  - "exhibition"
+  - "public_function"
+  - "fair"

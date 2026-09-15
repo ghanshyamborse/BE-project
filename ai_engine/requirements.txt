@@ -1,0 +1,18 @@
+# ============================================================
+# AI Engine Dependencies
+# Smart Traffic and Public Space Management Platform
+# ============================================================
+
+# --- Core Computer Vision ---
+opencv-python==4.10.0.84
+
+# --- Object Detection & Tracking ---
+ultralytics==8.3.49  # Includes YOLOv11 and ByteTrack
+
+# --- Data Processing ---
+numpy==2.2.1
+pandas==2.2.3
+
+# --- Utilities ---
+pyyaml==6.0.2
+tqdm==4.67.1
